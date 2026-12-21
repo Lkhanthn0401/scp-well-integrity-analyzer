@@ -67,7 +67,7 @@ if "tubing_pressure_psi" in df:
 b0, b1 = d.phases["bleed_start_h"], d.phases["bleed_end_h"]
 tb = t[t >= b1] - b1
 e = d.fit["exp"]
-fig.add_trace(go.Scatter(x=tb + b1, y=_exp(tb, e["p_inf"], e["p0"], e["tau_h"]), name=f"Exponential fit (τ {e['tau_h']:.1f} h)",
+fig.add_trace(go.Scatter(x=tb + b1, y=_exp(tb, e["p_inf"], e["p0"], e["tau_h"]).clip(lower=0), name=f"Exponential fit (τ {e['tau_h']:.1f} h)",
                          line=dict(color="#191919", dash="dot")), 1, 1)
 fig.add_vrect(x0=b0, x1=b1, fillcolor="#f47230", opacity=0.2, line_width=0, annotation_text="bleed-down", row=1, col=1)
 fig.add_vrect(x0=b1, x1=float(t.iloc[-1]), fillcolor="#257de0", opacity=0.05, line_width=0, annotation_text="build-up", row=1, col=1)

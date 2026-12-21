@@ -23,7 +23,7 @@ STATUS_COLORS = {"ACCEPTABLE": colors.HexColor("#1a7f37"), "WARNING": colors.Hex
 
 def diagnostic_plot(df: pd.DataFrame, d: Diagnosis, dpi=150):
     t = (pd.to_datetime(df.timestamp) - pd.to_datetime(df.timestamp).iloc[0]).dt.total_seconds() / 3600
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(8, 5.6), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(8, 5.0), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
     a1.plot(t, df.annulus_pressure_psi, color="#257de0", lw=1, label="Annulus pressure")
     if "tubing_pressure_psi" in df:
         a1.plot(t, df.tubing_pressure_psi, color="#9c9c9c", lw=1, ls="--", label="Tubing pressure")
@@ -31,7 +31,7 @@ def diagnostic_plot(df: pd.DataFrame, d: Diagnosis, dpi=150):
     a1.axvspan(b0, b1, color="#f47230", alpha=0.25, label="Bleed-down")
     tb = np.linspace(0, t.iloc[-1] - b1, 300)
     e = d.fit["exp"]
-    a1.plot(tb + b1, _exp(tb, e["p_inf"], e["p0"], e["tau_h"]), color="#191919", lw=1.2, ls=":",
+    a1.plot(tb + b1, np.clip(_exp(tb, e["p_inf"], e["p0"], e["tau_h"]), 0, None), color="#191919", lw=1.2, ls=":",
             label=f"Exponential fit (tau = {e['tau_h']:.1f} h)")
     a1.axhline(d.compliance["mawop_psi"], color="#c62828", lw=1, ls="-.", label="MAWOP")
     a1.set_ylabel("Pressure (psi)"); a1.legend(fontsize=7.5, loc="best", frameon=False)
@@ -47,12 +47,13 @@ def diagnostic_plot(df: pd.DataFrame, d: Diagnosis, dpi=150):
 
 def build_pdf(df: pd.DataFrame, d: Diagnosis, limits: WellLimits, well_name="Well X-1", field="Demo field") -> bytes:
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm,
-                            bottomMargin=1.8 * cm, title=f"SCP Integrity Assessment {well_name}")
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.2 * cm,
+                            bottomMargin=1.2 * cm, title=f"SCP Integrity Assessment {well_name}")
     ss = getSampleStyleSheet()
     h = ParagraphStyle("h", parent=ss["Heading2"], textColor=colors.HexColor("#1f3b73"))
     body = ss["BodyText"]
-    tstyle = TableStyle([("FONT", (0, 0), (-1, -1), "Helvetica", 9), ("FONT", (0, 0), (0, -1), "Helvetica-Bold", 9),
+    tstyle = TableStyle([("FONT", (0, 0), (-1, -1), "Helvetica", 8.5), ("FONT", (0, 0), (0, -1), "Helvetica-Bold", 8.5),
+                         ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
                          ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cccccc")),
                          ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f2f4f8")),
                          ("VALIGN", (0, 0), (-1, -1), "MIDDLE")])
@@ -78,12 +79,12 @@ def build_pdf(df: pd.DataFrame, d: Diagnosis, limits: WellLimits, well_name="Wel
             ["Temperature explains build-up", f"R^2 {f['temperature_fit_r2']:.3f} ({f['psi_per_degF']:.1f} psi/°F)"],
             ["Final pressure / tubing pressure", f"{f['plateau_over_tubing']:.2f}"]]
     story.append(Table(rows, colWidths=[6 * cm, 11 * cm], style=tstyle))
-    story += [Spacer(1, 6), Image(diagnostic_plot(df, d), width=17 * cm, height=11.9 * cm), Paragraph("3. API RP 90 limits", h)]
+    story += [Spacer(1, 6), Image(diagnostic_plot(df, d), width=13 * cm, height=8.1 * cm), Paragraph("3. API RP 90 limits", h)]
     story.append(Table([["MAWOP", f"{d.compliance['mawop_psi']:.0f} psi (governed by {d.compliance['mawop_governed_by']})"],
                         ["20% of casing burst", f"{d.compliance['twenty_pct_burst_psi']:.0f} psi"],
                         ["Maximum recorded", f"{d.compliance['max_pressure_psi']:.0f} psi"],
-                        ["Casing burst / outer burst / inner collapse",
-                         f"{limits.miyp_psi:.0f} / {limits.miyp_outer_psi:.0f} / {limits.collapse_inner_psi:.0f} psi"]],
+                        ["Casing ratings used", f"burst {limits.miyp_psi:.0f} / next outer burst {limits.miyp_outer_psi:.0f} / "
+                                                 f"inner collapse {limits.collapse_inner_psi:.0f} psi"]],
                        colWidths=[6 * cm, 11 * cm], style=tstyle))
     story += [Spacer(1, 10), Paragraph(
         "<i>Screening tool for engineering study. Limits follow API RP 90 (MAWOP) and the 20%-of-burst / 24 h "
