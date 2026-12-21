@@ -1,0 +1,4 @@
+true,gas_migration,thermal,tubing_leak
+gas_migration,99,1,0
+thermal,0,100,0
+tubing_leak,0,0,100
